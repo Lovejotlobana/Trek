@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -56,6 +57,14 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  Future<void> guest() async {
+    try {
+      await db.auth.signInAnonymously();
+    } catch (e) {
+      if (mounted) show(context, '$e');
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('TrekFeed')),
@@ -71,6 +80,7 @@ class _LoginPageState extends State<LoginPage> {
           const SizedBox(height: 20),
           FilledButton(onPressed: () => submit(false), child: const Text('Log in')),
           TextButton(onPressed: () => submit(true), child: const Text('Sign up')),
+          OutlinedButton(onPressed: guest, child: const Text('Continue as guest')),
         ]),
       );
 }
@@ -89,6 +99,8 @@ class _FeedPageState extends State<FeedPage> {
       .select('story, treks(trek_date, distance_km, gain_m, profiles(name))')
       .order('created_at', ascending: false)
       .limit(50);
+
+  bool get isGuest => db.auth.currentUser?.isAnonymous ?? false;
 
   void reload() => setState(() {
         posts = load();
@@ -122,11 +134,11 @@ class _FeedPageState extends State<FeedPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('TrekFeed'), actions: [
-          IconButton(onPressed: editName, icon: const Icon(Icons.person), tooltip: 'Name'),
+          if (!isGuest) IconButton(onPressed: editName, icon: const Icon(Icons.person), tooltip: 'Name'),
           IconButton(onPressed: reload, icon: const Icon(Icons.refresh), tooltip: 'Refresh'),
           IconButton(onPressed: () => db.auth.signOut(), icon: const Icon(Icons.logout), tooltip: 'Log out'),
         ]),
-        floatingActionButton: FloatingActionButton.extended(
+        floatingActionButton: isGuest ? null : FloatingActionButton.extended(
           icon: const Icon(Icons.add),
           label: const Text('Log a trek'),
           onPressed: () async {
